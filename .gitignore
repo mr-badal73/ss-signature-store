@@ -1,0 +1,15 @@
+# Local shop data can contain customer details, orders, and product records.
+/data/
+
+# Uploaded product and storefront photos, including packing videos.
+/uploads/
+
+# Secrets must be entered in the hosting dashboard, not committed to Git.
+.env
+.env.*
+!.env.example
+
+# Local Java and macOS files.
+/out/
+*.class
+.DS_Store

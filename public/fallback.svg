@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d7ccba"/><stop offset="1" stop-color="#eee9df"/></linearGradient></defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <circle cx="400" cy="365" r="110" fill="#b7a88f" opacity=".42"/>
+  <path d="M194 870c23-198 96-300 206-300s183 102 206 300" fill="#aa987b" opacity=".48"/>
+  <text x="400" y="936" text-anchor="middle" fill="#74634b" font-family="Georgia,serif" font-size="35" letter-spacing="10">S&amp;S SIGNATURE</text>
+</svg>
