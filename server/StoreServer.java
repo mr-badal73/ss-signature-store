@@ -64,11 +64,11 @@ public final class StoreServer {
             String path = decode(x.getRequestURI().getPath());
             if (method.equals("GET") || method.equals("HEAD")) { get(x, path); return; }
             if (!originAllowed(x)) { json(x, 403, Map.of("error", "Request origin could not be verified.")); return; }
+            if (method.equals("DELETE")) { delete(x, path); return; }
             Map<String,Object> body;
             try { body = readBody(x); } catch (IllegalArgumentException e) { json(x, 400, Map.of("error", e.getMessage())); return; }
             if (method.equals("POST")) { post(x, path, body); return; }
             if (method.equals("PATCH")) { patch(x, path, body); return; }
-            if (method.equals("DELETE")) { delete(x, path); return; }
             json(x, 405, Map.of("error", "Method not allowed."));
         } catch (Throwable e) {
             e.printStackTrace(System.err);
