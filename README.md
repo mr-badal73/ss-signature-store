@@ -9,7 +9,7 @@ Responsive men's and women's clothing storefront with a Java 17 backend and a pr
 3. Private admin studio: http://127.0.0.1:8001/admin
 4. The local preview admin password is `signature123`.
 
-In the admin studio, sign in to add products with up to 10 JPG/PNG/WEBP photos (8 MB each). The storefront swaps to another product photo on desktop hover, has a tap-to-change photo control on phones, and shows selectable thumbnails on the full product page. You can also manage the four home page photos: the hero, women’s collection, men’s collection, and story image. The shop starts with an empty catalog so no sample clothes appear as if they were real products.
+In the admin studio, sign in to add products with up to 10 JPG/PNG/WEBP photos (8 MB each). The storefront swaps to another product photo on desktop hover, has a tap-to-change photo control on phones, and shows selectable thumbnails on the full product page. You can also manage the four home page photos: the hero, women’s collection, men’s collection, and story image. The catalog includes six clearly marked preview pieces for layout review; they cannot be purchased. Replace them with verified product details before selling.
 
 Wholesale links open a contact panel with separate prefilled WhatsApp messages for wholesale enquiries and customer support.
 
@@ -23,4 +23,4 @@ This project is prepared to run as a single Java server, but it has not been dep
 
 Start a single app instance: admin and customer sessions live in server memory. Customers receive an on-screen order confirmation and can open WhatsApp to contact the store; there is no automatic SMS, OTP, online payment, email newsletter, or customer-facing order-tracking system in this launch version. COD payment is collected by the store at delivery.
 
-Customer accounts are stored in `data/customers.json`; old customer records and existing order records are preserved in their data files. Existing uploads are kept. No product samples are included in the public catalog.
+Customer accounts are stored in `data/customers.json`; old customer records and existing order records are preserved in their data files. Existing uploads are kept. The six preview entries are marked as samples and rejected at checkout; replace them with verified inventory before accepting orders.

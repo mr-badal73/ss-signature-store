@@ -1,5 +1,6 @@
-# Local shop data can contain customer details, orders, and product records.
-/data/
+# Keep runtime customer, order, and site data local. Track only the public catalog.
+/data/*
+!/data/products.json
 
 # Uploaded product and storefront photos, including packing videos.
 /uploads/

@@ -114,6 +114,13 @@
           <div class="product-info" data-open-product="${escapeHTML(product.id)}" tabindex="0" role="link" aria-label="View details for ${escapeHTML(product.name)}"><p class="product-category">${escapeHTML(product.gender)} · ${escapeHTML(product.category)}</p><h3 class="product-name">${escapeHTML(product.name)}</h3><div class="product-price">${formatMoney(product.price)}${product.compareAt > product.price ? ` <del>${formatMoney(product.compareAt)}</del>` : ''}</div></div>
         </article>`;
     }).join('');
+    $('#productGrid').querySelectorAll('.product-card').forEach((card, index) => {
+      if (!shown[index]?.demo) return;
+      const price = card.querySelector('.product-price');
+      if (price) price.textContent = 'Preview only · not for sale';
+      const previewLink = card.querySelector('.quick-add');
+      if (previewLink) previewLink.textContent = 'View preview';
+    });
     $('#emptyProducts').classList.toggle('hidden', all.length !== 0);
     $('#productGrid').classList.toggle('hidden', all.length === 0);
     $('#morePieces').parentElement.classList.toggle('hidden', all.length <= store.limit);
@@ -177,6 +184,7 @@
   }
 
   function addToBag(product, size, quantity = 1) {
+    if (product.demo) { toast('This sample piece is a preview and is not for sale.'); return; }
     const existing = store.cart.find(line => line.productId === product.id && line.size === size);
     if (existing && existing.quantity >= 10) { toast('You can order up to 10 of one size.'); return; }
     if (existing) existing.quantity = Math.min(10, existing.quantity + quantity);

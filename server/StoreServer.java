@@ -252,6 +252,7 @@ public final class StoreServer {
             Map<String,Object> line=map(raw),product=findById(catalog,clean(str(line.get("productId")),32));
             String size=clean(str(line.get("size")),12);int quantity=Math.max(1,Math.min(10,integer(line.get("quantity"),1)));
             if(product==null||!list(product.get("sizes")).contains(size)){json(x,400,Map.of("error","One item or selected size is no longer available. Refresh the collection and try again."));return;}
+            if(Boolean.TRUE.equals(product.get("demo"))){json(x,409,Map.of("error","Preview pieces cannot be ordered."));return;}
             int price=integer(product.get("price"),0);if(price<1){json(x,409,Map.of("error","This item is temporarily unavailable."));return;}
             Map<String,Object> item=new LinkedHashMap<>();item.put("productId",product.get("id"));item.put("name",product.get("name"));item.put("gender",product.get("gender"));item.put("category",product.get("category"));item.put("size",size);item.put("quantity",quantity);item.put("price",price);item.put("image",product.get("image"));items.add(item);subtotal+=price*quantity;
         }

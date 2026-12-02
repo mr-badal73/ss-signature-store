@@ -39,6 +39,23 @@
         <p class="detail-policy">Cash on Delivery is available. Delivery is ₹99 below ₹1,999 and complimentary above ₹1,999.</p>
         <div class="detail-promises"><span>Cash on Delivery</span><span>Phone support</span><span>Jaipur-based studio</span></div>
       </div>`;
+    if (product.demo) {
+      const copy = $('#productLayout .product-copy');
+      const price = copy.querySelector('.detail-price');
+      price.textContent = 'Preview only · not for sale';
+      copy.querySelector('.size-picker')?.remove();
+      copy.querySelector('.detail-policy')?.remove();
+      copy.querySelector('.detail-promises')?.remove();
+      const note = document.createElement('p');
+      note.className = 'detail-policy';
+      note.textContent = 'Sample preview only. Product details, stock, and pricing have not been confirmed.';
+      price.after(note);
+      const button = copy.querySelector('#addToBag');
+      button.disabled = true;
+      button.textContent = 'Preview only · not for sale';
+      button.style.opacity = '.62';
+      button.style.cursor = 'not-allowed';
+    }
     $('#productLoading').classList.add('hidden');
     $('#productLayout').classList.remove('hidden');
   }
@@ -72,6 +89,7 @@
       return;
     }
     if (!event.target.closest('#addToBag')) return;
+    if (product.demo) return;
     const selected = document.querySelector('input[name="size"]:checked');
     if (!selected) { $('#sizeMessage').textContent = ' · Please choose one'; return; }
     const cart = readBag();

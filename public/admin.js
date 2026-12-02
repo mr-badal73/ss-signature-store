@@ -45,6 +45,13 @@
       return;
     }
     $('#inventoryList').innerHTML = products.map(product => `<article class="inventory-row"><img src="${escapeHTML(product.image)}" alt="" onerror="this.onerror=null;this.src='/public/fallback.svg'"><div class="inventory-name">${escapeHTML(product.name)}<small>${escapeHTML(product.gender)} · ${escapeHTML(product.category)}</small></div><span class="inventory-price">${money(product.price)}</span><span class="inventory-sizes">${(product.sizes || []).map(escapeHTML).join(' · ')}</span><button class="delete-button" data-delete="${escapeHTML(product.id)}">Remove</button></article>`).join('');
+    $('#inventoryList').querySelectorAll('.inventory-row').forEach((row, index) => {
+      if (!products[index]?.demo) return;
+      const details = row.querySelector('.inventory-name small');
+      if (details) { details.textContent = 'SAMPLE PREVIEW · NOT FOR SALE'; details.classList.add('demo-pill'); }
+      const price = row.querySelector('.inventory-price');
+      if (price) price.textContent = 'Preview';
+    });
   }
 
   async function loadOrders() {
