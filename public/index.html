@@ -6,17 +6,18 @@
   <meta name="theme-color" content="#171612">
   <meta name="description" content="S&S Signature — thoughtful clothing for every side of you.">
   <title>S&S Signature — Wear Your Signature</title>
- <link rel="icon" href="./logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/public/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=7">
-  <script defer src="./app.js?v=12"></script>
+<link rel="stylesheet" href="/public/styles.css?v=8">
+  <script defer src="/public/app.js?v=13"></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.1"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c.7-3.3 3.3-5.4 7-5.4s6.3 2.1 7 5.4"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4.5 8.3h15l1 12h-17z"/><path d="M8.4 8.3V6a3.6 3.6 0 0 1 7.2 0v2.3"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.5 8.8c0 5-8.5 10.1-8.5 10.1S3.5 13.8 3.5 8.8A4.3 4.3 0 0 1 12 6.6a4.3 4.3 0 0 1 8.5 2.2Z"/></symbol>
@@ -41,7 +42,7 @@
         <span class="brand-name">S&amp;S <b>SIGNATURE</b></span>
       </a>
       <div class="header-tools header-tools-right">
-        <a class="icon-button account-link" href="https://wa.me/919024224782" data-whatsapp="customer" target="_blank" rel="noopener" aria-label="Contact on WhatsApp"><svg><use href="#i-arrow"/></svg><span class="tool-label">WhatsApp</span></a>
+        <a class="icon-button account-link" href="/account" aria-label="Your account"><svg><use href="#i-user"/></svg><span class="tool-label" id="accountLabel">Account</span></a>
         <button class="icon-button bag-trigger" id="bagTrigger" aria-label="Open shopping bag"><svg><use href="#i-bag"/></svg><span class="tool-label">Bag</span><span class="bag-count" id="bagCount">0</span></button>
       </div>
     </div>
@@ -109,7 +110,7 @@
 
   <div class="scrim" id="scrim"></div>
   <aside class="side-panel bag-panel" id="bagPanel" aria-label="Shopping bag" aria-hidden="true"><div class="panel-heading"><div><p class="eyebrow">YOUR LITTLE EDIT</p><h2>Your bag <span id="panelBagCount">(0)</span></h2></div><button class="icon-button panel-close" aria-label="Close bag"><svg><use href="#i-close"/></svg></button></div><div class="bag-items" id="bagItems"></div><div class="bag-bottom" id="bagBottom"><div class="shipping-progress"><span id="shippingMessage">Free delivery on orders of ₹1,999+.</span><i><b id="shippingFill"></b></i></div><div class="bag-subtotal"><span>Subtotal</span><strong id="bagSubtotal">₹0</strong></div><div class="bag-subtotal"><span>Delivery</span><strong id="bagShipping">₹0</strong></div><div class="bag-subtotal bag-total"><span>Total</span><strong id="bagTotal">₹0</strong></div><p>₹99 delivery below ₹1,999 · free on ₹1,999+.</p><button class="button button-dark checkout-trigger" id="checkoutTrigger">Continue to checkout <svg><use href="#i-arrow"/></svg></button><small>Cash on Delivery · payment collected at delivery</small></div></aside>
-  <aside class="side-panel mobile-menu-panel" id="mobileMenu" aria-label="Menu" aria-hidden="true"><div class="panel-heading"><a class="brand-lockup" href="#top"><span class="brand-mark">S<span class="brand-amp">&amp;</span>S<span class="brand-spark">✦</span></span><span class="brand-name">S&amp;S <b>SIGNATURE</b></span></a><button class="icon-button panel-close" aria-label="Close menu"><svg><use href="#i-close"/></svg></button></div><nav><a href="#shop" data-gender="Women">Women <span>↗</span></a><a href="#shop" data-gender="Men">Men <span>↗</span></a><a href="#collections">Collections <span>↗</span></a><a href="#shop">New arrivals <span>↗</span></a><a href="#wholesale" data-open-wholesale>Wholesale &amp; bulk orders <span>↗</span></a><a href="https://wa.me/919024224782" data-whatsapp="customer" target="_blank" rel="noopener">Order help on WhatsApp <span>↗</span></a><a href="#story">Our story <span>↗</span></a></nav><p>Wear your signature.</p></aside>
+  <aside class="side-panel mobile-menu-panel" id="mobileMenu" aria-label="Menu" aria-hidden="true"><div class="panel-heading"><a class="brand-lockup" href="#top"><span class="brand-mark">S<span class="brand-amp">&amp;</span>S<span class="brand-spark">✦</span></span><span class="brand-name">S&amp;S <b>SIGNATURE</b></span></a><button class="icon-button panel-close" aria-label="Close menu"><svg><use href="#i-close"/></svg></button></div><nav><a href="/account">My account <span>↗</span></a><a href="#shop" data-gender="Women">Women <span>↗</span></a><a href="#shop" data-gender="Men">Men <span>↗</span></a><a href="#collections">Collections <span>↗</span></a><a href="#shop">New arrivals <span>↗</span></a><a href="#wholesale" data-open-wholesale>Wholesale &amp; bulk orders <span>↗</span></a><a href="https://wa.me/919024224782" data-whatsapp="customer" target="_blank" rel="noopener">Order help on WhatsApp <span>↗</span></a><a href="#story">Our story <span>↗</span></a></nav><p>Wear your signature.</p></aside>
   <div class="modal-wrap" id="productModal" aria-hidden="true"><div class="modal-card product-modal"><button class="icon-button modal-close" aria-label="Close"><svg><use href="#i-close"/></svg></button><div id="productModalContent"></div></div></div>
   <div class="modal-wrap" id="checkoutModal" aria-hidden="true"><div class="modal-card checkout-modal"><button class="icon-button modal-close" aria-label="Close"><svg><use href="#i-close"/></svg></button><div id="checkoutContent"></div></div></div>
   <div class="modal-wrap" id="wholesaleModal" aria-hidden="true"><section class="modal-card wholesale-modal" role="dialog" aria-modal="true" aria-labelledby="wholesaleTitle"><button class="icon-button modal-close" aria-label="Close wholesale contact"><svg><use href="#i-close"/></svg></button><p class="eyebrow">S&amp;S SIGNATURE · BUSINESS ENQUIRIES</p><h2 id="wholesaleTitle">A little more,<br><em>for your store.</em></h2><p>Interested in stocking S&amp;S Signature or placing a bulk order? Message us and we’ll share the catalogue, minimum order quantity and wholesale pricing.</p><a class="button button-dark" href="https://wa.me/919024224782" data-whatsapp="wholesale" target="_blank" rel="noopener">WhatsApp for wholesale <span>↗</span></a><a class="wholesale-customer-link" href="https://wa.me/919024224782" data-whatsapp="customer" target="_blank" rel="noopener">Need help with a personal order? Message customer support ↗</a></section></div>

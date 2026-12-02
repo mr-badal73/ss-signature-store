@@ -13,6 +13,8 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 /** Java 17+ dependency-free backend for the S&S Signature local shop. */
 public final class StoreServer {
@@ -20,7 +22,7 @@ public final class StoreServer {
     static final Path PUBLIC = ROOT.resolve("public");
     static final Path DATA = Path.of(System.getenv().getOrDefault("DATA_DIR", ROOT.resolve("data").toString())).toAbsolutePath().normalize();
     static final Path UPLOADS = Path.of(System.getenv().getOrDefault("UPLOADS_DIR", ROOT.resolve("uploads").toString())).toAbsolutePath().normalize();
-    static final Path PRODUCTS = DATA.resolve("products.json"), ORDERS = DATA.resolve("orders.json"), SITE_IMAGES = DATA.resolve("site-images.json");
+    static final Path PRODUCTS = DATA.resolve("products.json"), ORDERS = DATA.resolve("orders.json"), SITE_IMAGES = DATA.resolve("site-images.json"), CUSTOMERS = DATA.resolve("customers.json");
     static final int MAX_BODY = 12 * 1024 * 1024, MAX_UPLOAD = 8 * 1024 * 1024;
     static final String HOST = System.getenv().getOrDefault("HOST", "127.0.0.1");
     static final int PORT = Integer.parseInt(System.getenv().getOrDefault("PORT", "8000"));
@@ -28,6 +30,7 @@ public final class StoreServer {
     static final Object LOCK = new Object();
     static final SecureRandom RANDOM = new SecureRandom();
     static final Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
+    static final Map<String, CustomerSession> CUSTOMER_SESSIONS = new ConcurrentHashMap<>();
     static final List<String> ORDER_STATUSES = List.of("New", "Processing", "Shipped", "Delivered", "Cancelled");
     static final Map<String, String> DEFAULT_SITE_IMAGES = Map.of(
         "hero", "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=2200&q=90",
@@ -36,6 +39,7 @@ public final class StoreServer {
         "story", "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=85"
     );
     record Session(long expiresAt) {}
+    record CustomerSession(String customerId, long expiresAt) {}
 
     public static void main(String[] args) throws Exception {
         if (!isLocalPreview() && (ADMIN_PASSWORD.equals("signature123") || ADMIN_PASSWORD.length() < 14)) {
@@ -46,6 +50,7 @@ public final class StoreServer {
             if (!Files.exists(PRODUCTS)) writeJson(PRODUCTS, List.of());
             if (!Files.exists(ORDERS)) writeJson(ORDERS, List.of());
             if (!Files.exists(SITE_IMAGES)) writeJson(SITE_IMAGES, DEFAULT_SITE_IMAGES);
+            if (!Files.exists(CUSTOMERS)) writeJson(CUSTOMERS, List.of());
         }
         HttpServer http = HttpServer.create(new InetSocketAddress(HOST, PORT), 0);
         http.createContext("/", StoreServer::handle);
@@ -86,11 +91,15 @@ public final class StoreServer {
     static void get(HttpExchange x, String path) throws IOException {
         if (path.equals("/api/products")) { synchronized (LOCK) { json(x, 200, Map.of("products", readJson(PRODUCTS, List.of()))); } return; }
         if (path.equals("/api/site-images")) { synchronized (LOCK) { json(x, 200, Map.of("images", readSiteImages())); } return; }
+        if (path.equals("/api/customer/session")) { getCustomerSession(x); return; }
         if (path.equals("/api/admin/session")) { json(x, 200, Map.of("authenticated", adminSession(x) != null)); return; }
         if (path.equals("/api/orders")) { if (!needAdmin(x)) return; synchronized (LOCK) { List<Object> orders=readJson(ORDERS,List.of()); List<Object> products=readJson(PRODUCTS,List.of()); for(Object ro:orders) for(Object ri:list(map(ro).get("items"))){Map<String,Object>item=map(ri);if(!item.containsKey("gender")){Map<String,Object>p=findById(products,str(item.get("productId")));if(p!=null)item.put("gender",p.get("gender"));}} json(x, 200, Map.of("orders", orders)); } return; }
         if (path.startsWith("/uploads/")) { serveUpload(x, Path.of(path).getFileName().toString()); return; }
-        if (path.equals("/") || path.equals("/admin") || path.equals("/admin/")) { serve(x, PUBLIC.resolve(path.startsWith("/admin") ? "admin.html" : "index.html")); return; }
-        if (path.equals("/account") || path.equals("/track")) { x.getResponseHeaders().set("Location","/"); x.sendResponseHeaders(302,-1); return; }
+        if (path.equals("/") || path.equals("/admin") || path.equals("/admin/") || path.equals("/account") || path.equals("/account/")) {
+            String page = path.startsWith("/admin") ? "admin.html" : path.startsWith("/account") ? "account.html" : "index.html";
+            serve(x, PUBLIC.resolve(page)); return;
+        }
+        if (path.equals("/track")) { x.getResponseHeaders().set("Location","/"); x.sendResponseHeaders(302,-1); return; }
         if (path.matches("/product/[a-zA-Z0-9_-]+")) { serve(x, PUBLIC.resolve("product.html")); return; }
         if (path.startsWith("/public/")) { serve(x, PUBLIC.resolve(Path.of(path).getFileName().toString())); return; }
         if (path.equals("/favicon.ico")) { x.sendResponseHeaders(204, -1); return; }
@@ -100,6 +109,9 @@ public final class StoreServer {
     static void post(HttpExchange x, String path, Map<String,Object> b) throws IOException {
         if (path.equals("/api/login")) { adminLogin(x,b); return; }
         if (path.equals("/api/logout")) { clearCookie(x,"ss_admin"); SESSIONS.remove(cookie(x,"ss_admin")); json(x,200,Map.of("ok",true)); return; }
+        if (path.equals("/api/customer/register")) { registerCustomer(x,b); return; }
+        if (path.equals("/api/customer/login")) { loginCustomer(x,b); return; }
+        if (path.equals("/api/customer/logout")) { logoutCustomer(x); return; }
         if (path.equals("/api/orders")) { createOrder(x,b); return; }
         if (path.equals("/api/product-images")) { if (!needAdmin(x)) return; String image=saveProductImage(x,str(b.get("imageData"))); if(image!=null)json(x,201,Map.of("image",image)); return; }
         if (path.equals("/api/products")) { if (!needAdmin(x)) return; createProduct(x,b); return; }
@@ -123,6 +135,108 @@ public final class StoreServer {
         if (!MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8),ADMIN_PASSWORD.getBytes(StandardCharsets.UTF_8))) { json(x,401,Map.of("error","That password did not match.")); return; }
         String token=randomToken();SESSIONS.put(token,new Session(System.currentTimeMillis()+28800000L));
         jsonCookie(x,200,Map.of("ok",true),"ss_admin",token,28800);
+    }
+
+    static void registerCustomer(HttpExchange x, Map<String,Object> b) throws IOException {
+        String email = clean(str(b.get("email")), 254).toLowerCase(Locale.ROOT);
+        String phone = clean(str(b.get("phone")), 32);
+        String phoneDigits = phone.replaceAll("\\D", "");
+        String password = str(b.get("password"));
+        String name = clean(str(b.get("name")), 100);
+        String gender = clean(str(b.get("gender")), 24);
+        String city = clean(str(b.get("city")), 80);
+        Set<String> genders = Set.of("", "Woman", "Man", "Non-binary", "Prefer not to say");
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || phoneDigits.length() < 10 || phoneDigits.length() > 15
+                || password.length() < 12 || password.length() > 200 || name.length() < 2 || !genders.contains(gender)) {
+            json(x, 400, Map.of("error", "Check your email, mobile number, password, name, and optional gender.")); return;
+        }
+        byte[] salt = new byte[16]; RANDOM.nextBytes(salt);
+        String passwordHash;
+        try { passwordHash = passwordHash(password, salt); }
+        catch (Exception e) { throw new IOException("Could not secure the account password.", e); }
+        String id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        Map<String,Object> customer = new LinkedHashMap<>();
+        customer.put("id", id); customer.put("name", name); customer.put("email", email); customer.put("phone", phone);
+        customer.put("gender", gender); customer.put("city", city); customer.put("passwordSalt", Base64.getEncoder().encodeToString(salt));
+        customer.put("passwordHash", passwordHash); customer.put("createdAt", now());
+        synchronized (LOCK) {
+            List<Object> customers = readJson(CUSTOMERS, List.of());
+            for (Object raw : customers) {
+                Map<String,Object> existing = map(raw);
+                if (email.equalsIgnoreCase(str(existing.get("email"))) || phoneDigits.equals(phoneDigits(str(existing.get("phone"))))) {
+                    json(x, 409, Map.of("error", "An account already uses that email or mobile number. Sign in instead.")); return;
+                }
+            }
+            customers.add(customer); writeJson(CUSTOMERS, customers);
+        }
+        String token = randomToken();
+        CUSTOMER_SESSIONS.put(token, new CustomerSession(id, System.currentTimeMillis() + 28800000L));
+        jsonCookie(x, 201, Map.of("ok", true, "customer", publicCustomer(customer)), "ss_customer", token, 28800);
+    }
+
+    static void loginCustomer(HttpExchange x, Map<String,Object> b) throws IOException {
+        String identifier = clean(str(b.get("identifier")), 254);
+        String password = str(b.get("password"));
+        String normalizedEmail = identifier.toLowerCase(Locale.ROOT);
+        String normalizedPhone = phoneDigits(identifier);
+        Map<String,Object> customer = null;
+        synchronized (LOCK) {
+            for (Object raw : readJson(CUSTOMERS, List.of())) {
+                Map<String,Object> candidate = map(raw);
+                if (normalizedEmail.equalsIgnoreCase(str(candidate.get("email"))) || (!normalizedPhone.isBlank() && normalizedPhone.equals(phoneDigits(str(candidate.get("phone")))))) {
+                    customer = candidate; break;
+                }
+            }
+        }
+        boolean valid = false;
+        try {
+            byte[] salt = customer == null ? new byte[16] : Base64.getDecoder().decode(str(customer.get("passwordSalt")));
+            byte[] expected = customer == null ? new byte[0] : Base64.getDecoder().decode(str(customer.get("passwordHash")));
+            byte[] actual = passwordHashBytes(password, salt);
+            valid = customer != null && expected.length > 0 && MessageDigest.isEqual(expected, actual);
+        } catch (Exception ignored) { }
+        if (!valid) { json(x, 401, Map.of("error", "Email/mobile number or password did not match.")); return; }
+        String token = randomToken();
+        CUSTOMER_SESSIONS.put(token, new CustomerSession(str(customer.get("id")), System.currentTimeMillis() + 28800000L));
+        jsonCookie(x, 200, Map.of("ok", true, "customer", publicCustomer(customer)), "ss_customer", token, 28800);
+    }
+
+    static void logoutCustomer(HttpExchange x) throws IOException {
+        CUSTOMER_SESSIONS.remove(cookie(x, "ss_customer"));
+        clearCookie(x, "ss_customer");
+        json(x, 200, Map.of("ok", true));
+    }
+
+    static void getCustomerSession(HttpExchange x) throws IOException {
+        String token = cookie(x, "ss_customer");
+        CustomerSession session = CUSTOMER_SESSIONS.get(token);
+        if (session == null || session.expiresAt() < System.currentTimeMillis()) {
+            CUSTOMER_SESSIONS.remove(token);
+            json(x, 200, Map.of("authenticated", false)); return;
+        }
+        synchronized (LOCK) {
+            Map<String,Object> customer = findById(readJson(CUSTOMERS, List.of()), session.customerId());
+            if (customer == null) { CUSTOMER_SESSIONS.remove(token); json(x, 200, Map.of("authenticated", false)); return; }
+            json(x, 200, Map.of("authenticated", true, "customer", publicCustomer(customer)));
+        }
+    }
+
+    static Map<String,Object> publicCustomer(Map<String,Object> customer) {
+        Map<String,Object> result = new LinkedHashMap<>();
+        for (String field : List.of("id", "name", "email", "phone", "gender", "city")) result.put(field, str(customer.get(field)));
+        return result;
+    }
+
+    static String phoneDigits(String phone) { return phone.replaceAll("\\D", ""); }
+
+    static String passwordHash(String password, byte[] salt) throws Exception {
+        return Base64.getEncoder().encodeToString(passwordHashBytes(password, salt));
+    }
+
+    static byte[] passwordHashBytes(String password, byte[] salt) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 210000, 256);
+        try { return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); }
+        finally { spec.clearPassword(); }
     }
 
     static void createOrder(HttpExchange x,Map<String,Object>b)throws IOException {

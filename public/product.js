@@ -4,6 +4,14 @@
   const money = amount => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(amount || 0));
   const productId = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
   let product = null;
+  function readBag() {
+    try {
+      const value = JSON.parse(localStorage.getItem('ss-signature-bag') || '[]');
+      return Array.isArray(value) ? value.filter(line => line && typeof line === 'object' && !Array.isArray(line) && typeof line.productId === 'string' && typeof line.size === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
   document.querySelectorAll('[data-whatsapp="customer"]').forEach(link => {
     const message = 'Hi S&S Signature, I have a question about a product or my customer order. Please help me.';
     link.href = `https://wa.me/919024224782?text=${encodeURIComponent(message)}`;
@@ -66,11 +74,16 @@
     if (!event.target.closest('#addToBag')) return;
     const selected = document.querySelector('input[name="size"]:checked');
     if (!selected) { $('#sizeMessage').textContent = ' · Please choose one'; return; }
-    const cart = JSON.parse(localStorage.getItem('ss-signature-bag') || '[]');
+    const cart = readBag();
     const existing = cart.find(line => line.productId === product.id && line.size === selected.value);
     if (existing) existing.quantity = Math.min(10, Math.max(1, Number(existing.quantity) || 1) + 1);
     else cart.push({ productId: product.id, size: selected.value, quantity: 1 });
-    localStorage.setItem('ss-signature-bag', JSON.stringify(cart));
+    try {
+      localStorage.setItem('ss-signature-bag', JSON.stringify(cart));
+    } catch {
+      $('#sizeMessage').textContent = ' · Enable browser storage to save your bag';
+      return;
+    }
     location.href = '/?bag=1#shop';
   });
   $('#productLayout').addEventListener('change', event => {

@@ -5,6 +5,17 @@
   const deliveryFee = subtotal => subtotal > 0 && subtotal < 1999 ? 99 : 0;
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const productPhotos = product => [...new Set((Array.isArray(product.images) && product.images.length ? product.images : [product.image]).filter(image => typeof image === 'string' && image))].slice(0, 10);
+  const readStoredArray = key => {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch {
+      return [];
+    }
+  };
+  const writeStoredArray = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Keep the current session usable if browser storage is unavailable. */ }
+  };
   const store = {
     products: [],
     loaded: false,
@@ -15,8 +26,9 @@
     limit: 8,
     activeProduct: null,
     activeSize: '',
-    cart: JSON.parse(localStorage.getItem('ss-signature-bag') || '[]'),
-    likes: new Set(JSON.parse(localStorage.getItem('ss-signature-likes') || '[]')),
+    customer: null,
+    cart: readStoredArray('ss-signature-bag').filter(line => line && typeof line === 'object' && !Array.isArray(line) && typeof line.productId === 'string' && typeof line.size === 'string'),
+    likes: new Set(readStoredArray('ss-signature-likes').filter(id => typeof id === 'string')),
   };
 
   const toast = message => {
@@ -34,6 +46,15 @@
     return result;
   }
 
+  async function refreshCustomerSession() {
+    try {
+      const { authenticated, customer } = await api('/api/customer/session');
+      store.customer = authenticated ? customer : null;
+      const label = $('#accountLabel');
+      if (label) label.textContent = store.customer ? store.customer.name.split(/\s+/)[0] : 'Account';
+    } catch { store.customer = null; }
+  }
+
   document.querySelectorAll('[data-whatsapp]').forEach(link => {
     const wholesale = link.dataset.whatsapp === 'wholesale';
     const message = wholesale
@@ -43,7 +64,7 @@
   });
 
   function saveCart() {
-    localStorage.setItem('ss-signature-bag', JSON.stringify(store.cart));
+    writeStoredArray('ss-signature-bag', store.cart);
     renderCart();
   }
 
@@ -169,7 +190,7 @@
   function renderCart() {
     if (!store.loaded) return;
     const validLines = store.cart.filter(line => store.products.some(product => product.id === line.productId && (product.sizes || []).includes(line.size))).map(line => ({ ...line, quantity: Math.max(1, Math.min(10, Number(line.quantity) || 1)) }));
-    if (JSON.stringify(validLines) !== JSON.stringify(store.cart)) { store.cart = validLines; localStorage.setItem('ss-signature-bag', JSON.stringify(validLines)); }
+    if (JSON.stringify(validLines) !== JSON.stringify(store.cart)) { store.cart = validLines; writeStoredArray('ss-signature-bag', validLines); }
     const count = store.cart.reduce((sum, line) => sum + line.quantity, 0);
     const subtotal = store.cart.reduce((sum, line) => {
       const product = store.products.find(item => item.id === line.productId);
@@ -196,8 +217,9 @@
     }
   }
 
-  function showCheckout() {
+  async function showCheckout() {
     if (!store.cart.length) return;
+    if (!store.customer) await refreshCustomerSession();
     const summary = store.cart.map(line => {
       const product = store.products.find(item => item.id === line.productId);
       return product ? `<div class="checkout-summary-row"><span>${escapeHTML(product.name)} · ${escapeHTML(line.size)} × ${line.quantity}</span><span>${formatMoney(product.price * line.quantity)}</span></div>` : '';
@@ -206,6 +228,12 @@
     const fee = deliveryFee(subtotal);
     const total = subtotal + fee;
     $('#checkoutContent').innerHTML = `<p class="eyebrow">ALMOST YOURS</p><h2>Where should we send it?</h2><p class="checkout-intro">Add your delivery details below. Payment is collected in cash when your order arrives.</p><div class="checkout-summary">${summary}<div class="checkout-summary-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div><div class="checkout-summary-row"><span>Delivery</span><span>${fee ? formatMoney(fee) : 'Complimentary'}</span></div><div class="checkout-summary-row checkout-summary-total"><span>Total · Cash on Delivery</span><span>${formatMoney(total)}</span></div></div><form id="checkoutForm"><div class="checkout-grid"><label class="checkout-field"><span>FULL NAME *</span><input name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Your name"></label><label class="checkout-field"><span>MOBILE NUMBER *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required minlength="10" maxlength="20" pattern="[0-9+(). -]{10,20}" placeholder="10-digit mobile number"></label><label class="checkout-field wide"><span>DELIVERY ADDRESS *</span><textarea name="address" autocomplete="street-address" required minlength="8" maxlength="300" placeholder="House / flat, street, area"></textarea></label><label class="checkout-field wide"><span>CITY *</span><input name="city" autocomplete="address-level2" required minlength="2" maxlength="80" placeholder="City"></label><label class="checkout-field wide"><span>ORDER NOTE <small>(OPTIONAL)</small></span><textarea name="note" maxlength="500" placeholder="Landmark or delivery instructions"></textarea></label><div class="checkout-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div></div><p class="checkout-error hidden" id="checkoutError" role="alert"></p><button class="button button-dark checkout-submit" type="submit">Place Cash on Delivery order <svg><use href="#i-arrow"/></svg></button><p class="checkout-intro">We’ll use your mobile number to contact you about this order.</p></form>`;
+    if (store.customer) {
+      const form = $('#checkoutForm');
+      form.elements.name.value = store.customer.name || '';
+      form.elements.phone.value = store.customer.phone || '';
+      form.elements.city.value = store.customer.city || '';
+    }
     closePanels();
     openModal($('#checkoutModal'));
   }
@@ -263,7 +291,7 @@
       event.stopPropagation();
       const id = likeButton.dataset.like;
       if (store.likes.has(id)) store.likes.delete(id); else store.likes.add(id);
-      localStorage.setItem('ss-signature-likes', JSON.stringify([...store.likes]));
+      writeStoredArray('ss-signature-likes', [...store.likes]);
       renderProducts();
       toast(store.likes.has(id) ? 'Saved to your favourites' : 'Removed from your favourites');
       return;
@@ -331,7 +359,7 @@
       const result = await api('/api/orders', { method: 'POST', body: JSON.stringify({ items: store.cart, customer: { name: values.get('name'), phone: values.get('phone'), address: values.get('address'), city: values.get('city'), note: values.get('note') }, website: values.get('website') }) });
       const orderMessage = encodeURIComponent(`Hi S&S Signature, I placed order ${result.orderId}. Please confirm it. Total: ${formatMoney(result.total)} (Cash on Delivery).`);
       store.cart = [];
-      localStorage.setItem('ss-signature-bag', '[]');
+      writeStoredArray('ss-signature-bag', []);
       renderCart();
       $('#checkoutContent').innerHTML = `<div class="order-success"><span class="success-mark">✓</span><p class="eyebrow">ORDER RECEIVED</p><h2>Thank you.</h2><p>Your Cash on Delivery order is saved. Keep this order number and contact us if you need help.</p><div class="order-number">${escapeHTML(result.orderId)}</div><p>Total: <strong>${formatMoney(result.total)}</strong> · Pay in cash when delivered.</p><a class="button button-dark" href="https://wa.me/919024224782?text=${orderMessage}" target="_blank" rel="noopener">Message us on WhatsApp ↗</a><button class="button button-outline" type="button" id="continueShopping">Continue shopping</button></div>`;
     } catch (problem) {
@@ -360,6 +388,7 @@
     if (new URLSearchParams(location.search).get('bag') === '1') { history.replaceState({}, '', '/#shop'); openPanel($('#bagPanel')); }
   }).catch(() => { $('#productGrid').innerHTML = '<p class="load-error">We are having a little trouble loading the collection. Please refresh in a moment.</p>'; });
   loadSiteImages();
+  refreshCustomerSession();
   document.addEventListener('click', event => {
     if (event.target.closest('#continueShopping')) { closeModals(); $('#shop').scrollIntoView({ behavior: 'smooth' }); }
   });

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2eb">
+  <meta name="description" content="Sign in or create your S&S Signature customer account.">
+  <title>Your account — S&amp;S Signature</title>
+  <link rel="icon" href="/public/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/styles.css?v=8">
+  <link rel="stylesheet" href="/public/account.css?v=1">
+  <script defer src="/public/account.js?v=1"></script>
+</head>
+<body class="account-page">
+  <div class="announcement"><span class="announcement-dot"></span> A LITTLE SOMETHING FOR YOUR NEXT CHAPTER <span class="announcement-divider">—</span> FREE DELIVERY ON ORDERS ₹1,999+</div>
+  <header class="account-header">
+    <a class="account-brand" href="/" aria-label="S&S Signature home"><span>S<span>&amp;</span>S</span><small>SIGNATURE</small></a>
+    <a class="account-back" href="/">Back to the shop <span>↗</span></a>
+  </header>
+  <main class="account-main">
+    <section class="account-intro">
+      <p class="eyebrow"><span class="eyebrow-line"></span> YOUR LITTLE CORNER</p>
+      <h1>Good to have<br><em>you here.</em></h1>
+      <p>Keep your details close and make your next order a little easier.</p>
+      <div class="account-promises"><span>Thoughtful pieces</span><span>Cash on Delivery</span><span>Here when you need us</span></div>
+    </section>
+
+    <section class="account-card" aria-label="Customer account">
+      <div class="account-tabs" role="tablist" aria-label="Account options">
+        <button class="account-tab active" type="button" role="tab" aria-selected="true" data-account-view="login">Sign in</button>
+        <button class="account-tab" type="button" role="tab" aria-selected="false" data-account-view="register">Create account</button>
+      </div>
+      <div id="accountError" class="account-message error hidden" role="alert"></div>
+      <div id="accountStatus" class="account-message success hidden" role="status"></div>
+
+      <form id="customerLoginForm" class="account-form" autocomplete="on">
+        <p class="account-kicker">WELCOME BACK</p>
+        <h2>Sign in to your account.</h2>
+        <label class="account-field"><span>EMAIL OR MOBILE NUMBER</span><input name="identifier" autocomplete="username" required maxlength="254" placeholder="Email address or mobile number"></label>
+        <label class="account-field"><span>PASSWORD</span><input name="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Your password"></label>
+        <button class="button button-dark account-submit" type="submit">Sign in <span>↗</span></button>
+        <p class="account-hint">Use the email address or mobile number on your account.</p>
+      </form>
+
+      <section id="registerStepContact" class="account-form hidden" aria-labelledby="registerTitle">
+        <p class="account-kicker">A FRESH START</p>
+        <h2 id="registerTitle">Let’s make this yours.</h2>
+        <form id="customerContactForm" autocomplete="on">
+          <label class="account-field"><span>EMAIL ADDRESS *</span><input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></label>
+          <label class="account-field"><span>MOBILE NUMBER *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required minlength="10" maxlength="32" pattern="[0-9+(). -]{10,32}" placeholder="Your mobile number"></label>
+          <label class="account-field"><span>CREATE PASSWORD *</span><input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="200" placeholder="At least 12 characters"><small>Use 12 or more characters.</small></label>
+          <button class="button button-dark account-submit" type="submit">Continue to your details <span>↗</span></button>
+        </form>
+      </section>
+
+      <section id="registerStepProfile" class="account-form hidden" aria-labelledby="profileTitle">
+        <button class="account-back-step" type="button" id="backToContact">← Back</button>
+        <p class="account-kicker">YOUR PROFILE</p>
+        <h2 id="profileTitle">A little about you.</h2>
+        <form id="customerProfileForm" autocomplete="on">
+          <label class="account-field"><span>YOUR NAME *</span><input name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Name you go by"></label>
+          <label class="account-field"><span>GENDER <small>(OPTIONAL)</small></span><select name="gender"><option value="">Prefer not to say</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option></select></label>
+          <label class="account-field"><span>CITY <small>(OPTIONAL)</small></span><input name="city" autocomplete="address-level2" maxlength="80" placeholder="City"></label>
+          <button class="button button-dark account-submit" type="submit">Create my account <span>↗</span></button>
+          <p class="account-hint">Your delivery address is only requested when you place an order.</p>
+        </form>
+      </section>
+
+      <section id="customerProfile" class="account-form account-profile hidden" aria-labelledby="customerWelcome">
+        <p class="account-kicker">YOUR ACCOUNT</p>
+        <h2 id="customerWelcome">Welcome.</h2>
+        <dl class="account-details"><div><dt>EMAIL</dt><dd id="profileEmail"></dd></div><div><dt>MOBILE</dt><dd id="profilePhone"></dd></div><div><dt>GENDER</dt><dd id="profileGender"></dd></div><div><dt>CITY</dt><dd id="profileCity"></dd></div></dl>
+        <a class="button button-dark account-submit" href="/">Back to the shop <span>↗</span></a>
+        <button class="account-signout" id="customerLogout" type="button">Sign out</button>
+      </section>
+    </section>
+  </main>
+  <footer class="account-footer"><span>© 2026 S&amp;S SIGNATURE</span><span>WEAR YOUR SIGNATURE.</span><a href="mailto:sorvimourya@gmail.com">Need a hand? Get in touch ↗</a></footer>
+</body>
+</html>

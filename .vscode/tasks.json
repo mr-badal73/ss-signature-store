@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run S&S Signature",
+      "type": "shell",
+      "command": "java --add-modules jdk.httpserver server/StoreServer.java",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "PORT": "8001" }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
